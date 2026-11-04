@@ -51,6 +51,27 @@ export function sprintDaySpan(sprint, days) {
     return { startIdx, span: clampedEnd - startIdx + 1 };
 }
 
+// Day spans for every sprint, keyed by sprint id, with overlaps trimmed.
+// Jira sprints usually hand off on the same day (one ends the 10th, the next
+// starts the 10th), and sprintDaySpan counts the end day inclusively, so both
+// would claim that column. Overlapping grid cells stack, and the later sprint's
+// cell paints over the right edge of the earlier one — hiding the cards' expand
+// button. Each sprint is therefore cut off the day before the next one starts.
+export function computeSprintSpans(sprints, days) {
+    const spans = {};
+    for (const s of sprints) spans[s.id] = sprintDaySpan(s, days);
+    const ordered = sprints
+        .filter(s => spans[s.id])
+        .sort((a, b) => spans[a.id].startIdx - spans[b.id].startIdx);
+    for (let i = 0; i < ordered.length - 1; i++) {
+        const cur = spans[ordered[i].id];
+        const nextStart = spans[ordered[i + 1].id].startIdx;
+        const maxSpan = Math.max(1, nextStart - cur.startIdx);
+        if (cur.span > maxSpan) spans[ordered[i].id] = { ...cur, span: maxSpan };
+    }
+    return spans;
+}
+
 function monthLabel(d) {
     return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 }

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { invoke, requestJira, view, router } from '@forge/bridge';
 import {
     ROWS, VALID_PRIORITY_KEYS, BACKLOG_COLUMN, UNASSIGNED_KEY, MS_PER_DAY,
-    startOfDay, computeCalendarDays, sprintDaySpan,
+    startOfDay, computeCalendarDays, computeSprintSpans,
     computeMonthGroups, computeQuarterGroups,
     getPriorityRow, buildGridData, findMatchingFilter,
     computePopoverStyle,
@@ -1004,8 +1004,7 @@ function PlanningGrid({ epics, sprints, selectedPriorities, focusAreaField, focu
     const quarterGroups = computeQuarterGroups(days);
     const monthGroups   = computeMonthGroups(days);
 
-    const sprintSpans = {};
-    for (const s of gridSprints) sprintSpans[s.id] = sprintDaySpan(s, days);
+    const sprintSpans = computeSprintSpans(gridSprints, days);
 
     // One section per focus area option + unassigned at end.
     // If no focus area field, a single unnamed section shows everything.

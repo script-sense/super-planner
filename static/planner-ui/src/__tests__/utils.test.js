@@ -3,6 +3,7 @@ import {
     startOfDay,
     computeCalendarDays,
     sprintDaySpan,
+    computeSprintSpans,
     computeMonthGroups,
     computeQuarterGroups,
     getPriorityRow,
@@ -127,6 +128,35 @@ describe('sprintDaySpan', () => {
         // Create days starting Feb 1; sprint is in January → before origin
         const febDays = computeCalendarDays([SPRINT_FEB]);
         expect(sprintDaySpan(SPRINT_JAN, febDays)).toBeNull();
+    });
+});
+
+// ── computeSprintSpans ────────────────────────────────────────────────────────
+
+describe('computeSprintSpans', () => {
+    // Back-to-back sprints that hand off on the same day (Jira's usual shape).
+    const A = { id: 'a', startDate: '2026-11-02', endDate: '2026-11-10' };
+    const B = { id: 'b', startDate: '2026-11-10', endDate: '2026-11-24' };
+    const days = computeCalendarDays([A, B]);
+
+    test('trims a sprint so it ends the day before the next one starts', () => {
+        const spans = computeSprintSpans([A, B], days);
+        const a = spans.a, b = spans.b;
+        expect(a.startIdx + a.span).toBe(b.startIdx); // no shared column
+        expect(b.span).toBe(sprintDaySpan(B, days).span); // last sprint untouched
+    });
+
+    test('trims regardless of input order', () => {
+        const spans = computeSprintSpans([B, A], days);
+        expect(spans.a.startIdx + spans.a.span).toBe(spans.b.startIdx);
+    });
+
+    test('leaves non-overlapping sprints and dateless sprints alone', () => {
+        const d = computeCalendarDays([SPRINT_JAN, SPRINT_FEB]);
+        const spans = computeSprintSpans([SPRINT_JAN, SPRINT_FEB, { id: 9 }], d);
+        expect(spans[SPRINT_JAN.id]).toEqual(sprintDaySpan(SPRINT_JAN, d));
+        expect(spans[SPRINT_FEB.id]).toEqual(sprintDaySpan(SPRINT_FEB, d));
+        expect(spans[9]).toBeNull();
     });
 });
 
