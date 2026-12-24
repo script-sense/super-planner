@@ -194,12 +194,22 @@ transitive dependencies of `react-scripts@5.0.1` (CRA is EOL, so its pinned
 sub-dependencies never get patched upstream). Keep it — removing it
 reintroduces ~50 Dependabot alerts.
 
-Two notes for future work:
+Notes for future work:
 
-- **`svgo: ^2.8.3`** — `@svgr/plugin-svgo@5.5.0` declares `svgo@^1.2.2`, and
+- **`svgo: ^2.8.4`** — `@svgr/plugin-svgo@5.5.0` declares `svgo@^1.2.2`, and
   svgo 2.x is a breaking API change. This is safe *only because the project has
   no `.svg` imports*, so the `@svgr` loader never runs. If you add an SVG
   import and the build fails inside `@svgr`/`svgo`, that override is why.
+- **`css-select: ^7`** and **`renderkid > htmlparser2: ^12`** replace the
+  versions that pull in vulnerable `css-what`/`domutils` under svgo 2 and
+  `pretty-error`. The patched releases are ESM-only and loaded through
+  `require()`, so the frontend build needs Node >= 22.12 (CI pins 22.22.1).
+- **`typescript: $typescript`** — `@forge/bridge` 6+ has a peer range of
+  `typescript >=5`, while react-scripts caps its optional peer at 4, so
+  `npm install` fails with ERESOLVE without the TypeScript 5 devDependency and
+  this override. The project has no TypeScript source.
+- **`websocket-driver`** and **`prosemirror-view`** are overridden because
+  `sockjs` and `@atlaskit/editor-prosemirror` pin vulnerable versions.
 - **`webpack-dev-server: ^5.2.6`** clears the six moderate dev-server
   advisories (source-code theft, cross-origin exposure, HMR WebSocket
   interception, CSRF, malformed-`Host` DoS — all fixed in 5.2.6; 4.x got no
